@@ -1,0 +1,119 @@
+[
+  {
+    "date": "17.12.2026, 23:44:00",
+    "winner": {
+      "name": "Артур",
+      "class": "Воїн",
+      "remainingHp": 22
+    },
+    "loser": {
+      "name": "Мерлін",
+      "class": "Маг"
+    },
+    "rounds": 3
+  },
+  {
+    "date": "27.11.2026, 14:56:09",
+    "winner": {
+      "name": "Артур",
+      "class": "Воїн",
+      "remainingHp": 33
+    },
+    "loser": {
+      "name": "Мерлін",
+      "class": "Маг"
+    },
+    "rounds": 4
+  },
+  {
+    "date": "27.11.2026, 14:55:08",
+    "winner": {
+      "name": "Мерлін",
+      "class": "Маг",
+      "remainingHp": 11
+    },
+    "loser": {
+      "name": "vdg",
+      "class": "Воїн"
+    },
+    "rounds": 8
+  },
+  {
+    "date": "27.11.2026, 13:36:34",
+    "winner": {
+      "name": "Артур",
+      "class": "Воїн",
+      "remainingHp": 21
+    },
+    "loser": {
+      "name": "Мерлін",
+      "class": "Маг"
+    },
+    "rounds": 6
+  },
+  {
+    "date": "27.11.2026, 13:03:16",
+    "winner": {
+      "name": "Артур",
+      "class": "Воїн",
+      "remainingHp": 16
+    },
+    "loser": {
+      "name": "Мерлін",
+      "class": "Маг"
+    },
+    "rounds": 6
+  },
+  {
+    "date": "27.11.2026, 13:03:03",
+    "winner": {
+      "name": "Артур",
+      "class": "Воїн",
+      "remainingHp": 10
+    },
+    "loser": {
+      "name": "Мерлін",
+      "class": "Маг"
+    },
+    "rounds": 9
+  },
+  {
+    "date": "26.11.2026, 20:28:30",
+    "winner": {
+      "name": "Артур",
+      "class": "Воїн",
+      "remainingHp": 22
+    },
+    "loser": {
+      "name": "Мерлін",
+      "class": "Маг"
+    },
+    "rounds": 9
+  },
+  {
+    "date": "26.11.2026, 19:59:47",
+    "winner": {
+      "name": "Артур",
+      "class": "Воїн",
+      "remainingHp": 17
+    },
+    "loser": {
+      "name": "Мерлін",
+      "class": "Маг"
+    },
+    "rounds": 7
+  },
+  {
+    "date": "26.11.2026, 19:44:49",
+    "winner": {
+      "name": "Артур",
+      "class": "Воїн",
+      "remainingHp": 31
+    },
+    "loser": {
+      "name": "Мерлін",
+      "class": "Маг"
+    },
+    "rounds": 4
+  }
+]

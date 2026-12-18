@@ -1,16 +1,306 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RPG Арена — Клієнт-Сервер (Лаб. №4)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: #12151e; color: #e2e8f0; min-height: 100vh; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+    h1 { color: #f59e0b; margin-bottom: 8px; text-align: center; }
+    .server-status { font-size: 13px; color: #38bdf8; margin-bottom: 18px; background: #1e2433; padding: 6px 14px; border-radius: 20px; border: 1px solid #334155; }
+    .container { width: 100%; max-width: 960px; }
+
+    /* Екран налаштування гравців */
+    .setup-panel { background: #1e2433; padding: 25px; border-radius: 12px; border: 1px solid #334155; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .player-setup { background: #161b26; padding: 20px; border-radius: 10px; border: 1px solid #2d3748; }
+    .player-setup h3 { margin-bottom: 15px; color: #38bdf8; }
+    input, select { width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; }
+    .btn-primary { grid-column: span 2; padding: 14px; background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; border: none; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .btn-primary:hover { filter: brightness(1.1); }
+
+    /* Екран арени */
+    .arena-panel { display: none; flex-direction: column; gap: 20px; }
+    .round-banner { background: #1e2433; padding: 12px; border-radius: 8px; text-align: center; font-size: 20px; font-weight: bold; color: #fbbf24; border: 1px solid #334155; }
+    .fighters-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .fighter-card { background: #1e2433; padding: 20px; border-radius: 12px; border: 2px solid #334155; transition: 0.3s; }
+    .fighter-card.active-turn { border-color: #22c55e; box-shadow: 0 0 15px rgba(34, 197, 94, 0.25); }
+    .fighter-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .badge { background: #334155; padding: 4px 10px; border-radius: 20px; font-size: 13px; }
+    .defend-badge { background: #2563eb; color: #fff; padding: 3px 8px; border-radius: 6px; font-size: 12px; display: none; }
+
+    /* Смужка здоров'я */
+    .hp-bar-bg { width: 100%; height: 22px; background: #0f172a; border-radius: 11px; overflow: hidden; margin: 10px 0; border: 1px solid #475569; position: relative; }
+    .hp-bar-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #22c55e); transition: width 0.4s ease; }
+    .hp-text { position: absolute; width: 100%; text-align: center; top: 1px; font-size: 13px; font-weight: bold; text-shadow: 1px 1px 2px #000; }
+    .stats { display: flex; gap: 15px; font-size: 14px; color: #94a3b8; margin-top: 10px; }
+
+    /* Панель кнопок дій */
+    .actions-panel { background: #1e2433; padding: 20px; border-radius: 12px; border: 1px solid #334155; text-align: center; }
+    .actions-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 15px; }
+    .action-btn { padding: 14px 10px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; color: #fff; transition: 0.2s; }
+    .action-btn:hover { transform: translateY(-2px); filter: brightness(1.15); }
+    .btn-attack { background: #dc2626; }
+    .btn-heal { background: #16a34a; }
+    .btn-special { background: #9333ea; }
+    .btn-defend { background: #2563eb; }
+
+    /* Лог бою та Історія з файлу сервера */
+    .bottom-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-top: 20px; }
+    .box { background: #1e2433; padding: 15px; border-radius: 12px; border: 1px solid #334155; }
+    .box h3 { margin-bottom: 10px; font-size: 15px; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 8px; }
+    .log-box { height: 240px; overflow-y: auto; font-family: monospace; font-size: 14px; line-height: 1.5; white-space: pre-wrap; color: #cbd5e1; }
+    .log-entry { padding: 6px 0; border-bottom: 1px dashed #2d3748; }
+    .summary-entry { color: #fbbf24; font-weight: bold; }
+    .history-list { height: 240px; overflow-y: auto; font-size: 13px; }
+    .history-item { background: #161b26; padding: 8px; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid #f59e0b; }
+    .error-toast { background: #991b1b; color: #fecaca; padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; display: none; text-align: center; }
+  </style>
 </head>
 <body>
-    
 
+  <div class="container">
+    <h1>⚔️ RPG АРЕНА ⚔️</h1>
+    <div style="text-align: center;">
+      <span id="netStatus" class="server-status">🌐 З'єднання з сервером готове (HTTP / JSON)</span>
+    </div>
+    <div id="errorBox" class="error-toast"></div>
 
+    <!-- Екран 1: Створення героїв -->
+    <div id="setupPanel" class="setup-panel">
+      <div class="player-setup">
+        <h3>🔹 Гравець 1</h3>
+        <label>Ім'я героя:</label>
+        <input type="text" id="p1Name" placeholder="Введіть ім'я" value="Артур">
+        <label>Клас:</label>
+        <select id="p1Class">
+          <option value="warrior">⚔️ Воїн (40 HP, сильний удар, 2 спец.)</option>
+          <option value="mage">🔥 Маг (25 HP, вогняна куля, 3 спец.)</option>
+          <option value="rogue">🗡️ Розбійник (30 HP, 3x урон, 2 спец.)</option>
+          <option value="archer">🏹 Лучник (28 HP, шквал 3 стріл, 2 спец.)</option>
+        </select>
+      </div>
 
+      <div class="player-setup">
+        <h3>🔸 Гравець 2</h3>
+        <label>Ім'я героя:</label>
+        <input type="text" id="p2Name" placeholder="Введіть ім'я" value="Мерлін">
+        <label>Клас:</label>
+        <select id="p2Class">
+          <option value="mage">🔥 Маг (25 HP, вогняна куля, 3 спец.)</option>
+          <option value="warrior">⚔️ Воїн (40 HP, сильний удар, 2 спец.)</option>
+          <option value="rogue">🗡️ Розбійник (30 HP, 3x урон, 2 спец.)</option>
+          <option value="archer">🏹 Лучник (28 HP, шквал 3 стріл, 2 спец.)</option>
+        </select>
+      </div>
 
-    <script src="script.js"></script>
+      <button class="btn-primary" onclick="startGame()">🔥 ПОЧАТИ БІЙ (POST /api/start)</button>
+    </div>
+
+    <!-- Екран 2: Арена бою -->
+    <div id="arenaPanel" class="arena-panel">
+      <div id="roundBanner" class="round-banner">РАУНД 1</div>
+
+      <div class="fighters-grid">
+        <div id="card1" class="fighter-card">
+          <div class="fighter-header">
+            <h2 id="name1">Гравець 1</h2>
+            <span id="def1" class="defend-badge">🛡️ ЗАХИСТ</span>
+            <span id="class1" class="badge">Клас</span>
+          </div>
+          <div class="hp-bar-bg">
+            <div id="hpFill1" class="hp-bar-fill" style="width: 100%;"></div>
+            <div id="hpText1" class="hp-text">40 / 40 HP</div>
+          </div>
+          <div class="stats">
+            <span>🛡️ Броня: <b id="ac1">15</b></span>
+            <span>🧪 Зілля: <b id="pot1">2</b></span>
+            <span>✨ Спец: <b id="spec1">2</b></span>
+          </div>
+        </div>
+
+        <div id="card2" class="fighter-card">
+          <div class="fighter-header">
+            <h2 id="name2">Гравець 2</h2>
+            <span id="def2" class="defend-badge">🛡️ ЗАХИСТ</span>
+            <span id="class2" class="badge">Клас</span>
+          </div>
+          <div class="hp-bar-bg">
+            <div id="hpFill2" class="hp-bar-fill" style="width: 100%;"></div>
+            <div id="hpText2" class="hp-text">25 / 25 HP</div>
+          </div>
+          <div class="stats">
+            <span>🛡️ Броня: <b id="ac2">11</b></span>
+            <span>🧪 Зілля: <b id="pot2">3</b></span>
+            <span>✨ Спец: <b id="spec2">3</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions-panel">
+        <div id="turnPrompt" style="font-size: 17px; font-weight: bold;">Хід гравця...</div>
+        <div id="actionsGrid" class="actions-grid">
+          <button class="action-btn btn-attack" onclick="sendAction('attack')">⚔️ Звичайна атака</button>
+          <button class="action-btn btn-heal" onclick="sendAction('heal')">🧪 Зілля здоров'я</button>
+          <button class="action-btn btn-special" onclick="sendAction('special')">✨ Спец. здібність</button>
+          <button class="action-btn btn-defend" onclick="sendAction('defend')">🛡️ Захист (50%)</button>
+        </div>
+
+        <button id="restartBtn" class="btn-primary" style="display: none; width: 100%; margin-top: 15px;" onclick="resetUI()">
+          🔄 Зіграти ще раз
+        </button>
+      </div>
+    </div>
+
+    <!-- Нижня панель: Відповіді від сервера та Історія з JSON-файлу -->
+    <div class="bottom-grid">
+      <div class="box">
+        <h3>📜 Відповідь сервера (також пишеться у battle.log)</h3>
+        <div id="battleLog" class="log-box">Очікування початку бою...</div>
+      </div>
+      <div class="box">
+        <h3>🏆 Історія з сервера (game_history.json)</h3>
+        <div id="historyList" class="history-list">Завантаження...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setNetStatus(text) {
+      document.getElementById('netStatus').textContent = text;
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = '⚠️ Відповідь сервера (Помилка): ' + msg;
+      box.style.display = 'block';
+      setTimeout(() => box.style.display = 'none', 4000);
+    }
+
+    function appendLog(text, isSummary = false) {
+      const logBox = document.getElementById('battleLog');
+      const div = document.createElement('div');
+      div.className = 'log-entry' + (isSummary ? ' summary-entry' : '');
+      div.textContent = text;
+      logBox.prepend(div);
+    }
+
+    function renderHistory(history) {
+      const list = document.getElementById('historyList');
+      if (!history || history.length === 0) {
+        list.innerHTML = '<div style="color:#64748b">Історія боїв порожня</div>';
+        return;
+      }
+      list.innerHTML = history.map(item => `
+        <div class="history-item">
+          <b>🏆 ${item.winner.name}</b> (${item.winner.class})<br>
+          <span style="color:#94a3b8">Переміг ${item.loser.name} за ${item.rounds} раунд(ів)</span><br>
+          <small style="color:#64748b">${item.date}</small>
+        </div>
+      `).join('');
+    }
+
+    function updateArenaUI(state) {
+      document.getElementById('roundBanner').textContent = state.isFinished
+        ? `🏆 БІЙ ЗАВЕРШЕНО! ПЕРЕМОЖЕЦЬ: ${state.winner.name.toUpperCase()}`
+        : `РАУНД ${state.round}`;
+
+      [1, 2].forEach(num => {
+        const p = state['player' + num];
+        document.getElementById('name' + num).textContent = p.name;
+        document.getElementById('class' + num).textContent = p.className;
+        document.getElementById('ac' + num).textContent = p.armorClass;
+        document.getElementById('pot' + num).textContent = p.healthPotions;
+        document.getElementById('spec' + num).textContent = p.specialUses;
+
+        const pct = Math.max(0, (p.hp / p.maxHp) * 100);
+        document.getElementById('hpFill' + num).style.width = pct + '%';
+        document.getElementById('hpText' + num).textContent = `${p.hp} / ${p.maxHp} HP`;
+
+        document.getElementById('def' + num).style.display = p.isDefending ? 'inline-block' : 'none';
+        document.getElementById('card' + num).classList.toggle('active-turn', !state.isFinished && state.currentTurn === num);
+      });
+
+      const activePlayer = state.currentTurn === 1 ? state.player1 : state.player2;
+      document.getElementById('turnPrompt').textContent = state.isFinished
+        ? `Переможець ${state.winner.name} зберіг ${state.winner.hp} HP!`
+        : `Хід гравця: ${activePlayer.name} (${activePlayer.className})`;
+
+      document.getElementById('actionsGrid').style.display = state.isFinished ? 'none' : 'grid';
+      document.getElementById('restartBtn').style.display = state.isFinished ? 'block' : 'none';
+    }
+
+    // 1. Відправка POST-запиту на сервер для початку бою
+    //Відправка даних на сервер у форматі JSON
+    //Асинхронні запити
+    async function startGame() {
+      const payload = {
+        p1Name: document.getElementById('p1Name').value,
+        p1Class: document.getElementById('p1Class').value,
+        p2Name: document.getElementById('p2Name').value,
+        p2Class: document.getElementById('p2Class').value
+      };
+
+      setNetStatus('⏳ Відправка POST /api/start на сервер...');
+      const res = await fetch('/api/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+//HTTP статус-коди
+      if (!res.ok) {
+        setNetStatus(`❌ Сервер повернув помилку (${res.status})`);
+        return showError(data.error);
+      }
+
+      setNetStatus('✅ Отримано відповідь від сервера (200 OK)');
+      document.getElementById('setupPanel').style.display = 'none';
+      document.getElementById('arenaPanel').style.display = 'flex';
+      document.getElementById('battleLog').innerHTML = '';
+      appendLog(`🔥 Сервер створив бій: ${data.state.player1.name} проти ${data.state.player2.name}!`);
+
+      updateArenaUI(data.state);
+      renderHistory(data.history);
+    }
+
+    // 2. Відправка POST-запиту на сервер при натисканні кнопки дії
+    //Відправка даних на сервер у форматі JSON
+    //Асинхронні запити
+    async function sendAction(action) {
+      setNetStatus(`⏳ Відправка POST /api/action (${action})...`);
+      const res = await fetch('/api/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setNetStatus(`❌ Сервер відхилив дію (${res.status})`);
+        return showError(data.error);
+      }
+
+      setNetStatus(`✅ Сервер обробив "${action}" і повернув результат (200 OK)`);
+      appendLog(data.actionLog);
+      if (data.roundSummary) {
+        appendLog(data.roundSummary, true);
+      }
+
+      updateArenaUI(data.state);
+      renderHistory(data.history);
+    }
+
+    function resetUI() {
+      document.getElementById('arenaPanel').style.display = 'none';
+      document.getElementById('setupPanel').style.display = 'grid';
+    }
+
+    // 3. При відкритті сторінки робимо GET-запит на сервер для завантаження історії з файлу
+    //Асинхронні запити
+    fetch('/api/history')
+      .then(r => r.json())
+      .then(data => renderHistory(data.history));
+  </script>
 </body>
 </html>
